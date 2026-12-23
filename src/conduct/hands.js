@@ -2,7 +2,8 @@
 // browser; nothing is recorded or sent.
 import { HandStabilizer } from './filter.js';
 
-const VERSION = '1.0.1';
+// 0.10.35 on purpose: from 1.0 the library posts usage logs to Google.
+const VERSION = '0.10.35';
 const LIBRARY = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}`;
 const LOCAL_MODEL = new URL('../../models/hand_landmarker.task', import.meta.url).href;
 const REMOTE_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
