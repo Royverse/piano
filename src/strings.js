@@ -213,6 +213,32 @@ export class Strings {
     ctx.lineWidth = 1;
     ctx.stroke();
 
+    // The soundboard catches the light of every string that's sounding:
+    // a warm wash that builds as a pedalled chord rings, and fades with it.
+    if (!still) {
+      ctx.globalCompositeOperation = 'lighter';
+      const spread = Math.max(22, this.maxAmp * 8);
+      for (const k of this.keys) {
+        const s = this.notes.get(k.midi);
+        const energy = s ? Math.max(s.e, s.sym * 0.6) : 0;
+        if (energy < 0.02) continue;
+        const len = this.lengthOf(k.midi);
+        const g = ctx.createRadialGradient(k.x, bottom, 0, k.x, bottom, len * 0.85);
+        const a = 0.26 * Math.min(1, energy * 1.4);
+        g.addColorStop(0, rgba(GLOW, a));
+        g.addColorStop(0.45, rgba(COPPER, a * 0.35));
+        g.addColorStop(1, rgba(COPPER, 0));
+        ctx.fillStyle = g;
+        ctx.save();
+        ctx.translate(k.x, bottom);
+        ctx.scale(spread / (len * 0.85), 1);
+        ctx.translate(-k.x, -bottom);
+        ctx.fillRect(k.x - len * 0.85, bottom - len * 0.85, len * 1.7, len * 0.85);
+        ctx.restore();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
     for (const k of this.keys) {
       const s = this.notes.get(k.midi);
       const len = this.lengthOf(k.midi);

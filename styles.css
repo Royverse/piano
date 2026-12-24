@@ -1246,6 +1246,93 @@ input[type='range'] { width: 100%; accent-color: var(--brass); }
 
 /* ------------------------------------------------------- responsive */
 
+/* ---------------------------------------------------- play a piece */
+
+.note-icon {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: var(--brass-bright);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.note-icon ellipse { fill: var(--brass-bright); stroke: none; }
+.tool-perform[aria-pressed='true'] {
+  border-color: var(--brass);
+  background: rgba(201, 163, 91, 0.16);
+}
+
+.readout-try { margin-top: 22px; }
+.try-button {
+  padding: 0 0 3px;
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+  background: none;
+  color: var(--brass-bright);
+  font: italic 500 17px/1.3 var(--font-display);
+  text-align: left;
+  transition: border-color 160ms, color 160ms;
+}
+.try-button:hover { border-color: var(--brass-bright); color: var(--ink); }
+
+.readout-perform { display: none; }
+.is-performing .readout[data-state='intro'] .readout-intro { display: none; }
+.is-performing .readout[data-state='intro'] .readout-perform { display: block; }
+
+.is-performing .take,
+.is-performing .hints,
+.is-performing .octave .round,
+.is-performing .chords { visibility: hidden; }
+.is-performing .chords { display: none !important; }
+/* The piece works the pedal itself; its lamp shows each change. */
+.is-performing .pedal { pointer-events: none; }
+.is-performing .pedal kbd { display: none; }
+
+.perform-progress {
+  position: relative;
+  flex: 0 0 auto;
+  width: 72px;
+  height: 2px;
+  background: rgba(201, 163, 91, 0.18);
+  overflow: hidden;
+}
+.perform-progress i {
+  position: absolute;
+  inset: 0;
+  background: var(--brass-bright);
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 200ms;
+}
+.perform-bar .conduct-status { min-width: 9ch; font-variant-numeric: tabular-nums; }
+
+/* The notes the next press will play: a small lamp on each key. */
+.is-performing .key .key-mark { width: 0; height: 0; border: 0; background: none; box-shadow: none; transition: width 120ms, height 120ms; }
+.is-performing .key.is-next .key-mark {
+  width: 7px;
+  height: 7px;
+  background: var(--brass-deep);
+  box-shadow: 0 0 0 3px rgba(201, 163, 91, 0.18);
+}
+.is-performing .key-black.is-next .key-mark { background: var(--brass-bright); }
+.is-performing .key-label { visibility: hidden; }
+
+@media (max-width: 760px) {
+  .is-performing .readout { padding-top: 58px; }
+  .perform-bar { right: var(--gutter); }
+  .perform-bar .conduct-source { display: none; }
+  .perform-bar .perform-progress { flex: 1 1 auto; width: auto; min-width: 30px; }
+  .readout-try { margin-top: 14px; }
+  .try-button { font-size: 15px; }
+}
+@media (max-width: 420px) {
+  .perform-bar [data-perform-restart] { display: none; }
+  /* Five tools on the narrowest phones (a folded Galaxy Z Fold is 344px). */
+  .rail-tools { gap: 5px; }
+  .rail-tools .tool:not(.tool-round, .tool-conduct) { padding: 0 9px; gap: 6px; }
+  .rail-tools .tool-label { font-size: 10px; letter-spacing: 0.1em; }
+}
+
 @media (max-width: 1100px) {
   .hints { display: none; }
 }
