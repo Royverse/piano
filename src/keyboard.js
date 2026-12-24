@@ -78,6 +78,7 @@ export class Keyboard {
     }
     this.el.replaceChildren(frag);
     if (this.bowed) this.setBowed(this.bowed);
+    if (this.next) this.setNext(this.next);
     this.el.style.setProperty('--white-count', WHITE_KEYS.filter((m) => m >= first && m <= last).length);
   }
 
@@ -89,6 +90,12 @@ export class Keyboard {
   setBowed(midis) {
     this.bowed = midis;
     for (const [midi, el] of this.keys) el.classList.toggle('is-bowed', midis.has(midi));
+  }
+
+  /** The notes the next press of a piece will play, marked softly. */
+  setNext(midis) {
+    this.next = midis;
+    for (const [midi, el] of this.keys) el.classList.toggle('is-next', midis.has(midi));
   }
 
   /** Letters (or note names) printed on the keys. */

@@ -25,6 +25,7 @@ Play in the browser and watch the strings under the lid. Every note, interval an
   - *Stay in key* maps your letter rows to the scale;
   - *Just intonation* retunes to pure intervals.
 - **However you like to play.** Computer keyboard (by physical key, so any layout works), mouse, multi-touch with glissando, or a MIDI keyboard with its own velocity and sustain pedal.
+- **Play Bach with one key.** Choose *Prelude* and each press plays the next beat of Bach's Prelude in C (BWV 846): four notes at the tempo of your presses, as loud as you press, with the pedal changed every bar. The readout names each bar's chord as it arrives (Dm7/C, G7/B, F♯°7…), and lamps on the keys show what your next press will play. It works from the letters, a tap, or a MIDI keyboard.
 - **Record and share.** A take is compressed into the link itself, so sharing needs no server.
 
 | Key | Does |
@@ -96,6 +97,7 @@ src/
   staff.js              Grand-staff engraving in SVG
   readout.js            The note / interval / chord readout
   take.js               Recording, playback and link encoding
+  perform.js            Bach's Prelude in C, one beat per press
   midi.js · settings.js MIDI input · saved preferences
   audio/
     synth.js            Offline note synthesis (runs in render-worker.js)

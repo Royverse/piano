@@ -261,6 +261,10 @@
       </div>
       <div class="rail-tools">
         <span class="midi-status" data-midi-status hidden></span>
+        <button type="button" class="tool tool-conduct tool-perform" data-perform aria-pressed="false" title="Play Bach's Prelude in C with one key: each press is the next beat">
+          <svg class="note-icon" viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="7" cy="14.6" rx="3.3" ry="2.4" transform="rotate(-22 7 14.6)"/><path d="M10 14V3.2c2.6.5 4.6 2 5.2 4.6"/></svg>
+          <span class="tool-value" data-perform-label>Prelude</span>
+        </button>
         <button type="button" class="tool tool-conduct" data-conduct aria-pressed="false" title="Conduct a string orchestra with your hands">
           <svg class="baton-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 16.5 14 6"/><circle cx="15.6" cy="4.4" r="1.7"/></svg>
           <span class="tool-value" data-conduct-label>Conduct</span>
@@ -296,6 +300,14 @@
         <button type="button" class="take-button" data-reflection-toggle>Hide camera</button>
       </div>
 
+      <div class="conduct-bar perform-bar" data-perform-bar hidden>
+        <span class="conduct-source">Prelude in C</span>
+        <span class="perform-progress" aria-hidden="true"><i data-perform-progress></i></span>
+        <span class="conduct-status" data-perform-status role="status">Bar 1 of 35</span>
+        <button type="button" class="take-button" data-perform-restart>From the top</button>
+        <button type="button" class="take-button" data-perform-exit>Done</button>
+      </div>
+
       <section class="readout" data-readout data-state="intro" aria-label="What you're playing">
         <svg class="staff" data-staff role="img" aria-label="The notes you're playing, on a grand staff"></svg>
 
@@ -305,6 +317,14 @@
             <p class="readout-lede">Play a note and watch its strings. Each one gets its name here, and on the staff.</p>
             <p class="readout-how only-keys">Play with <kbd>A</kbd> to <kbd>'</kbd> on your keyboard, or click the keys below.</p>
             <p class="readout-how only-touch">Tap the keys, or drag across them.</p>
+            <p class="readout-try"><button type="button" class="try-button" data-perform>Or play Bach's Prelude in C with one key</button></p>
+          </div>
+
+          <div class="readout-perform">
+            <p class="readout-headline">Prelude in C.</p>
+            <p class="readout-lede">Bach, 1722. Press any key once a beat and the next four notes come out, at your tempo and as hard as you play.</p>
+            <p class="readout-how only-keys">Any letter, <kbd>Space</kbd>, a click on the keys, or a MIDI keyboard.</p>
+            <p class="readout-how only-touch">Tap anywhere on the keys, once a beat.</p>
           </div>
 
           <div class="readout-live">
@@ -515,6 +535,11 @@
         <h3>Play in a key</h3>
         <p>Choose a key to mark its scale on the keyboard and see each chord's role in it: I, IV, V7 and so on. Keys <kbd>1</kbd>–<kbd>7</kbd> play the key's chords; hold <kbd>Shift</kbd> for sevenths.</p>
         <p>Turn on <em>Stay in key</em> and the middle letter row plays only notes of the scale, with the top row an octave higher.</p>
+      </section>
+
+      <section class="help-section help-wide">
+        <h3>Play a piece with one key</h3>
+        <p>Choose <em>Prelude</em> and every key you press plays the next beat of Bach's Prelude in C: four notes, at the tempo of your presses and as loud as you play. The pedal changes with each bar, the readout names each bar's chord, and small lamps mark the notes your next press will play. Any letter, <kbd>Space</kbd>, a tap on the keys or a MIDI keyboard works; <kbd>Esc</kbd> stops.</p>
       </section>
 
       <section class="help-section help-wide">

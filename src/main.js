@@ -11,6 +11,7 @@ import { connectMidi, midiAllowed, midiSupported } from './midi.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { ConductMode } from './conduct/conduct.js';
 import { PIECES } from './conduct/score.js';
+import { SOLO_PIECES, Performance } from './perform.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -83,7 +84,7 @@ engine.setVolume(settings.volume);
 
 const velocity = () => DYNAMICS[settings.dynamic][1];
 const keyboard = new Keyboard(ui.keys, {
-  onPress: (midi, vel, source) => press(midi, vel, source),
+  onPress: (midi, vel, source) => (performing() ? performTap(vel) : press(midi, vel, source)),
   onRelease: (midi, source) => release(midi, source),
   velocity,
 });
@@ -209,6 +210,7 @@ function updateReadout() {
   const opts = { key: state.key, tuning: settings.tuning };
   clearTimeout(staleTimer);
   if (conduct.active) return; // the orchestra has the readout
+  if (performing()) return; // the piece has it, bar by bar
   if (state.sustained.size) staleTimer = setTimeout(updateReadout, 1000);
   if (notes.length) {
     state.lastNotes = notes;
@@ -285,6 +287,13 @@ document.addEventListener('keydown', (e) => {
     }
   }
 
+  if (performing() && (e.code === 'Space' || /^Key[A-Z]$/.test(e.code) || state.keyMap.has(e.code))) {
+    if (e.code === 'Space' && document.activeElement && document.activeElement !== document.body) return;
+    e.preventDefault();
+    if (!e.repeat) performTap(velocity());
+    return;
+  }
+
   if (e.code === 'Space') {
     // Space still presses a focused button for keyboard users.
     if (document.activeElement && document.activeElement !== document.body) return;
@@ -315,7 +324,7 @@ document.addEventListener('keydown', (e) => {
     KeyX: () => shiftOctave(1),
     KeyC: () => shiftDynamic(-1),
     KeyV: () => shiftDynamic(1),
-    Escape: () => (conduct.active ? conduct.escape() : document.activeElement?.blur?.()),
+    Escape: () => (conduct.active ? conduct.escape() : performing() ? stopPerforming() : document.activeElement?.blur?.()),
   };
   if (actions[e.code]) {
     e.preventDefault();
@@ -355,8 +364,9 @@ function layout(force = false) {
   const width = ui.keys.clientWidth;
   if (!width) return;
   const target = width < 520 ? 38 : width < 900 ? 42 : 46;
-  const count = clamp(Math.round(width / target), 8, 52);
-  const [lo, hi] = homeRange();
+  let count = clamp(Math.round(width / target), 8, 52);
+  let [lo, hi] = homeRange();
+  if (performing()) [count, lo, hi] = performRange(width, count);
   const [first, last] = visibleRange(count, lo, hi);
   if (force || first !== keyboard.first || last !== keyboard.last) {
     keyboard.setRange(first, last);
@@ -625,9 +635,9 @@ async function startMidi() {
   engine.resume();
   try {
     await connectMidi({
-      onNote: (m, v) => press(m, v, 'midi'),
+      onNote: (m, v) => (performing() ? performTap(v) : press(m, v, 'midi')),
       onRelease: (m) => release(m, 'midi'),
-      onPedal: (down) => setPedal('midi', down),
+      onPedal: (down) => !performing() && setPedal('midi', down),
       onDevices: (names) => {
         ui.midiConnect.hidden = true;
         ui.midiStatus.hidden = !names.length;
@@ -821,7 +831,13 @@ function syncConduct() {
   }
 }
 
-$('[data-conduct]').addEventListener('click', () => (conduct.active ? conduct.exit() : conduct.enter()));
+$('[data-conduct]').addEventListener('click', () => {
+  if (conduct.active) conduct.exit();
+  else {
+    stopPerforming();
+    conduct.enter();
+  }
+});
 
 const pieceButtons = $$('[data-piece]');
 function setPiece(id) {
@@ -842,6 +858,154 @@ pieceButtons.forEach((b, i) => {
   });
 });
 pieceButtons.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.piece === conduct.pieceId)));
+
+/* ---------------------------------------- play a piece with one key */
+
+// Every press is the next beat of Bach's Prelude in C: its four notes come
+// out at the tempo of your presses and as hard as you press. The pedal
+// changes with each bar, and the readout names each bar's harmony.
+const performUi = {
+  bar: $('[data-perform-bar]'),
+  status: $('[data-perform-status]'),
+  progress: $('[data-perform-progress]'),
+  buttons: $$('[data-perform]'),
+};
+const PRELUDE = SOLO_PIECES.prelude;
+const performKey = makeKey(PRELUDE.keyTonic, PRELUDE.keyMode);
+let perf = null;
+let performTimers = [];
+let performBar = 0;
+let performEnd = 0;
+
+function performing() {
+  return !!perf;
+}
+
+function startPerforming() {
+  if (conduct.active) conduct.exit();
+  releaseAll('');
+  setPedal('button', false);
+  perf = new Performance(PRELUDE);
+  performBar = 0;
+  document.body.classList.add('is-performing');
+  performUi.bar.hidden = false;
+  performUi.buttons.forEach((b) => b.setAttribute('aria-pressed', 'true'));
+  readout.root.dataset.state = 'intro';
+  readout.idle(performKey);
+  showPerformNext();
+  performProgress();
+  engine.resume();
+  layout(true);
+}
+
+function stopPerforming() {
+  if (!perf) return;
+  for (const t of performTimers) clearTimeout(t);
+  performTimers = [];
+  clearTimeout(performEnd);
+  perf = null;
+  setPedal('piece', false);
+  keyboard.setNext(new Set());
+  document.body.classList.remove('is-performing');
+  performUi.bar.hidden = true;
+  performUi.buttons.forEach((b) => b.setAttribute('aria-pressed', 'false'));
+  readout.root.dataset.state = 'intro';
+  readout.idle(state.key);
+  state.lastNotes = [];
+  state.group = [];
+  layout(true);
+}
+
+const whiteCount = (a, b) => {
+  let n = 0;
+  for (let m = a; m <= b; m++) if (![1, 3, 6, 8, 10].includes(m % 12)) n++;
+  return n;
+};
+
+// A wide screen shows the whole piece; a narrow one follows the bar.
+function performRange(width, count) {
+  const { low, high } = perf.piece;
+  const fit = Math.max(8, Math.floor(width / 22));
+  const all = whiteCount(low, high);
+  if (all <= Math.max(count, fit) && width >= 700) return [Math.max(count, all), low, high];
+  const beat = perf.next ?? perf.piece.beats[perf.index - 1];
+  const lo = Math.min(...beat.chord);
+  const hi = Math.max(...beat.chord);
+  return [clamp(Math.max(count, whiteCount(lo, hi) + 1), 8, fit), lo, hi];
+}
+
+function performProgress() {
+  performUi.status.textContent = perf.done && performBar === perf.bars
+    ? 'The end'
+    : `Bar ${Math.max(1, performBar)} of ${perf.bars}`;
+  performUi.progress.style.transform = `scaleX(${perf.index / perf.piece.beats.length})`;
+}
+
+function showPerformNext() {
+  const next = perf?.next;
+  keyboard.setNext(new Set(next ? next.notes.map((n) => n.midi) : []));
+}
+
+function showPerformBar(beat) {
+  const analysis = analyze(beat.chord, performKey, { key: performKey });
+  readout.show(analysis, {
+    key: performKey,
+    eyebrow: analysis.kind === 'chord' ? `Bar ${beat.bar} · Chord` : `Bar ${beat.bar} · Passing`,
+  });
+}
+
+function performTap(vel) {
+  if (!perf) return;
+  engine.resume();
+  if (perf.done) {
+    perf.reset();
+    performBar = 0;
+  }
+  clearTimeout(performEnd);
+  const out = perf.tap(engine.ctx.currentTime + 0.012, vel);
+  if (!out) return;
+  const { beat, start, notes } = out;
+  if (beat.newBar) {
+    // Change the pedal as a pianist does: up as the new bass sounds, down
+    // again a moment later, so one bar never smears into the next.
+    setPedal('piece', false, start);
+    setPedal('piece', true, start + 0.03);
+  }
+  for (const n of notes) {
+    press(n.midi, n.velocity, 'piece', n.time);
+    release(n.midi, 'piece', n.time + n.hold);
+  }
+  const at = (time, fn) => {
+    const t = setTimeout(() => {
+      performTimers = performTimers.filter((x) => x !== t);
+      if (perf) fn();
+    }, Math.max(0, (time - engine.ctx.currentTime) * 1000));
+    performTimers.push(t);
+  };
+  at(start, () => {
+    if (beat.newBar) {
+      performBar = beat.bar;
+      showPerformBar(beat);
+      if (ui.keys.clientWidth < 700) layout();
+    }
+    performProgress();
+    showPerformNext();
+  });
+  if (beat.final) {
+    performEnd = setTimeout(() => {
+      if (!perf) return;
+      setPedal('piece', false);
+      readout.say({ eyebrow: 'Bar 35 · Fine', words: 'Bravo.', name: 'You played all of it. Press again to start from the top.', key: performKey });
+    }, 5500);
+  }
+}
+
+performUi.buttons.forEach((b) => b.addEventListener('click', () => (perf ? stopPerforming() : startPerforming())));
+$('[data-perform-exit]').addEventListener('click', stopPerforming);
+$('[data-perform-restart]').addEventListener('click', () => {
+  stopPerforming();
+  startPerforming();
+});
 
 /* ---------------------------------------------------------------- start */
 
