@@ -1001,6 +1001,18 @@ function performTap(vel) {
 }
 
 performUi.buttons.forEach((b) => b.addEventListener('click', () => (perf ? stopPerforming() : startPerforming())));
+// Pointing at the invitation marks the keys its first press will play.
+const tryButton = $('[data-perform-try]');
+const preview = (on) => {
+  if (perf) return;
+  document.body.classList.toggle('is-previewing', on);
+  keyboard.setNext(new Set(on ? PRELUDE.beats[0].notes.map((n) => n.midi) : []));
+};
+tryButton.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && preview(true));
+tryButton.addEventListener('pointerleave', () => preview(false));
+tryButton.addEventListener('focus', () => tryButton.matches(':focus-visible') && preview(true));
+tryButton.addEventListener('blur', () => preview(false));
+tryButton.addEventListener('click', () => document.body.classList.remove('is-previewing'));
 $('[data-perform-exit]').addEventListener('click', stopPerforming);
 $('[data-perform-restart]').addEventListener('click', () => {
   stopPerforming();
