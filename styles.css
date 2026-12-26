@@ -91,6 +91,8 @@ kbd {
   height: 100vh;
   height: 100dvh;
   display: grid;
+  /* never wider than the screen, whatever a row holds (the conductor's list of pieces scrolls) */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto var(--keys-h) auto;
 }
 
